@@ -1,0 +1,37 @@
+services:
+  # 1. Baza de date vectorială
+  qdrant:
+    image: qdrant/qdrant:v1.8.4
+    container_name: lex-advisor-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - lex-advisor
+
+  # 2. Aplicația ta FastAPI (RAG Service)
+  api:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: lex-advisor-api
+    ports:
+      - "8080:8080" # Portul obligatoriu din specificații
+    environment:
+      # Aici îi spunem API-ului cum să găsească baza de date în rețeaua Docker
+      - QDRANT_URL=http://qdrant:6333 
+      # Tragem cheia Gemini din fișierul tău .env local
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - qdrant
+    networks:
+      - lex-advisor
+
+volumes:
+  qdrant_data:
+
+networks:
+  lex-advisor:
+    name: lex-advisor # Rețeaua externă cerută de GovTech
+    driver: bridge

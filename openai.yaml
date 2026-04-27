@@ -1,0 +1,610 @@
+---
+openapi: 3.1.0
+info:
+  title: Lex-Advisor RAG Service API
+  version: 1.0.0
+paths:
+  "/metrics":
+    get:
+      summary: Metrics
+      description: Endpoint-ul obligatoriu pe care îl va citi sistemul de evaluare.
+      operationId: metrics_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  "/v1/query":
+    post:
+      summary: Query Documents
+      description: Endpoint-ul fierbinte (The hot path) pentru Q&A - Acum compatibil
+        cu v1.8.4!
+      operationId: query_documents_v1_query_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: X-Request-ID
+        in: header
+        required: false
+        schema:
+          type: string
+          format: uuid
+          title: X-Request-Id
+      - name: X-Tenant-ID
+        in: header
+        required: false
+        schema:
+          type: string
+          default: primaria-cluj
+          title: X-Tenant-Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/QueryRequest"
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/QueryResponse"
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/ingest":
+    post:
+      summary: Ingest Document
+      description: Preia documentul si il trimite la procesat in fundal (Ghiseul).
+      operationId: ingest_document_v1_ingest_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: X-Tenant-ID
+        in: header
+        required: false
+        schema:
+          type: string
+          default: primaria-cluj
+          title: X-Tenant-Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/IngestRequest"
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/ingest/{job_id}":
+    get:
+      summary: Get Ingest Status
+      description: Permite clientului să verifice dacă legea a fost procesată (Citirea
+        bonului).
+      operationId: get_ingest_status_v1_ingest__job_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      - name: X-Tenant-ID
+        in: header
+        required: false
+        schema:
+          type: string
+          default: primaria-cluj
+          title: X-Tenant-Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/namespaces/{namespace_id}/stats":
+    get:
+      summary: Get Namespace Stats
+      description: Returnează statistici pentru un anumit sertar (namespace/tenant).
+      operationId: get_namespace_stats_v1_namespaces__namespace_id__stats_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: namespace_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Namespace Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/StatsResponse"
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/namespaces/{namespace_id}/sources/{source_id}":
+    delete:
+      summary: Delete Source
+      description: Șterge un document specific din baza de date.
+      operationId: delete_source_v1_namespaces__namespace_id__sources__source_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: namespace_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Namespace Id
+      - name: source_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Source Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/namespaces/{namespace_id}":
+    delete:
+      summary: Delete Namespace
+      description: Șterge absolut toate datele unei primării (GDPR Hard Delete).
+      operationId: delete_namespace_v1_namespaces__namespace_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: namespace_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Namespace Id
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/DeleteNamespaceResponse"
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/HTTPValidationError"
+  "/v1/health":
+    get:
+      summary: Health Check
+      description: Folosit de platforma GovTech pentru a verifica dacă aplicația este
+        vie.
+      operationId: health_check_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    Chunk:
+      properties:
+        chunk_id:
+          type: string
+          format: uuid
+          title: Chunk Id
+        content:
+          type: string
+          maxLength: 4000
+          title: Content
+        article_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Article Number
+        section_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Section Title
+        point_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Point Number
+        page_number:
+          anyOf:
+          - type: integer
+            minimum: 1
+          - type: 'null'
+          title: Page Number
+        source_id:
+          type: string
+          title: Source Id
+        source_url:
+          anyOf:
+          - type: string
+            maxLength: 2083
+            minLength: 1
+            format: uri
+          - type: 'null'
+          title: Source Url
+        source_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Title
+        namespace_id:
+          type: string
+          title: Namespace Id
+        score:
+          type: number
+          maximum: 1
+          minimum: 0
+          title: Score
+        metadata:
+          anyOf:
+          - type: object
+          - type: 'null'
+          title: Metadata
+      type: object
+      required:
+      - chunk_id
+      - content
+      - source_id
+      - namespace_id
+      - score
+      title: Chunk
+    Citation:
+      properties:
+        marker:
+          type: string
+          title: Marker
+        chunk:
+          "$ref": "#/components/schemas/Chunk"
+      type: object
+      required:
+      - marker
+      - chunk
+      title: Citation
+    ConversationTurn:
+      properties:
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+          title: Role
+        content:
+          type: string
+          title: Content
+      type: object
+      required:
+      - role
+      - content
+      title: ConversationTurn
+    DeleteNamespaceResponse:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        status:
+          type: string
+          title: Status
+        sla:
+          type: string
+          title: Sla
+      type: object
+      required:
+      - job_id
+      - status
+      - sla
+      title: DeleteNamespaceResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            "$ref": "#/components/schemas/ValidationError"
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    IngestRequest:
+      properties:
+        namespace_id:
+          type: string
+          title: Namespace Id
+          description: Sertarul primăriei
+        source_id:
+          type: string
+          title: Source Id
+          description: ID-ul unic al documentului
+        source_type:
+          type: string
+          enum:
+          - url
+          - file
+          - text
+          title: Source Type
+          description: Tipul sursei
+        url:
+          anyOf:
+          - type: string
+            maxLength: 2083
+            minLength: 1
+            format: uri
+          - type: 'null'
+          title: Url
+          description: Link-ul de unde descărcăm legea
+        text:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Text
+          description: Text brut (folosit de noi pentru testare manuală)
+        metadata:
+          anyOf:
+          - type: object
+          - type: 'null'
+          title: Metadata
+        webhook_url:
+          anyOf:
+          - type: string
+            maxLength: 2083
+            minLength: 1
+            format: uri
+          - type: 'null'
+          title: Webhook Url
+          description: URL pentru notificare la finalizare
+      type: object
+      required:
+      - namespace_id
+      - source_id
+      - source_type
+      title: IngestRequest
+    QueryRequest:
+      properties:
+        question:
+          type: string
+          maxLength: 2000
+          title: Question
+        language:
+          const: ro
+          title: Language
+          default: ro
+        namespaces:
+          items:
+            type: string
+          type: array
+          maxItems: 10
+          minItems: 1
+          title: Namespaces
+        top_k:
+          type: integer
+          maximum: 50
+          minimum: 1
+          title: Top K
+          default: 10
+        hint_article_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Hint Article Number
+        rerank:
+          type: boolean
+          title: Rerank
+          default: true
+        include_answer:
+          type: boolean
+          title: Include Answer
+          default: true
+        conversation_history:
+          anyOf:
+          - items:
+              "$ref": "#/components/schemas/ConversationTurn"
+            type: array
+            maxItems: 15
+          - type: 'null'
+          title: Conversation History
+        style_hints:
+          anyOf:
+          - "$ref": "#/components/schemas/StyleHints"
+          - type: 'null'
+      type: object
+      required:
+      - question
+      - namespaces
+      title: QueryRequest
+    QueryResponse:
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        answer:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer
+          description: Răspunsul generat de AI sau null dacă nu găsește nimic
+        citations:
+          items:
+            "$ref": "#/components/schemas/Citation"
+          type: array
+          title: Citations
+        usage:
+          "$ref": "#/components/schemas/Usage"
+        latency_ms:
+          type: integer
+          title: Latency Ms
+        model_version:
+          type: string
+          title: Model Version
+        retrieval_strategy:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Retrieval Strategy
+          default: vector_search
+        confidence:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Confidence
+          default: 0
+        trace_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Trace Id
+      type: object
+      required:
+      - request_id
+      - citations
+      - usage
+      - latency_ms
+      - model_version
+      title: QueryResponse
+    StatsResponse:
+      properties:
+        namespace_id:
+          type: string
+          title: Namespace Id
+        chunk_count:
+          type: integer
+          title: Chunk Count
+        source_count:
+          type: integer
+          title: Source Count
+        total_tokens_indexed:
+          type: integer
+          title: Total Tokens Indexed
+        last_ingested_at:
+          type: string
+          title: Last Ingested At
+        embedding_model:
+          type: string
+          title: Embedding Model
+        embedding_dim:
+          type: integer
+          title: Embedding Dim
+      type: object
+      required:
+      - namespace_id
+      - chunk_count
+      - source_count
+      - total_tokens_indexed
+      - last_ingested_at
+      - embedding_model
+      - embedding_dim
+      title: StatsResponse
+    StyleHints:
+      properties:
+        answer_max_chars:
+          type: integer
+          maximum: 10000
+          minimum: 100
+          title: Answer Max Chars
+          default: 2000
+        cite_inline:
+          type: boolean
+          title: Cite Inline
+          default: true
+        tone:
+          type: string
+          enum:
+          - formal
+          - casual
+          title: Tone
+          default: formal
+      type: object
+      title: StyleHints
+    Usage:
+      properties:
+        input_tokens:
+          type: integer
+          minimum: 0
+          title: Input Tokens
+        output_tokens:
+          type: integer
+          minimum: 0
+          title: Output Tokens
+        cost_usd:
+          type: number
+          minimum: 0
+          title: Cost Usd
+        model_id:
+          type: string
+          title: Model Id
+      type: object
+      required:
+      - input_tokens
+      - output_tokens
+      - cost_usd
+      - model_id
+      title: Usage
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

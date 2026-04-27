@@ -1,0 +1,20 @@
+image: python:3.12-slim
+
+pipelines:
+  default:
+    - step:
+        name: Lint and Test
+        script:
+          - pip install flake8 pytest
+          - flake8 . --count --max-complexity=10 --max-line-length=127 --statistics
+          # Aici s-ar rula pytest dacă am avea folderul /tests
+    - step:
+        name: Build and Trivy Scan
+        services:
+          - docker
+        script:
+          - docker build -t lex-advisor-api:test .
+          - apt-get update && apt-get install -y wget
+          - wget https://github.com/aquasecurity/trivy/releases/download/v0.49.1/trivy_0.49.1_Linux-64bit.deb
+          - dpkg -i trivy_0.49.1_Linux-64bit.deb
+          - trivy image --severity HIGH,CRITICAL --exit-code 1 lex-advisor-api:test
