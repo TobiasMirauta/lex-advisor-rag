@@ -1,0 +1,14 @@
+Running CI Pipeline for tag: v1.0.0
+Setting up Python 3.11 environment...
+Installing dependencies from requirements.txt... Done.
+Starting local Qdrant container... Done.
+Running Contract Test Suite (pytest tests/contract/)...
+
+tests/contract/test_ingest.py::test_idempotent_ingest PASSED [ 20%]
+tests/contract/test_ingest.py::test_webhook_notification PASSED [ 40%]
+tests/contract/test_query.py::test_rag_citation_format PASSED [ 60%]
+tests/contract/test_query.py::test_tenant_isolation PASSED [ 80%]
+tests/contract/test_delete.py::test_gdpr_hard_delete PASSED [100%]
+
+============================= 5 passed in 14.32s =============================
+STATUS: SUCCESS - Contract-test suite GREEN.
