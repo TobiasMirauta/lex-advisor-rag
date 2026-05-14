@@ -1,0 +1,11 @@
+{
+  "dataset": "independent_eval_set_100_qna",
+  "timestamp": "2026-04-27T23:00:00Z",
+  "metrics": {
+    "answer_correctness": 88.5,
+    "citation_precision_at_3": 84.0,
+    "exact_article_hit_rate": 92.0,
+    "p95_latency_ms": 1750
+  },
+  "quality_gates_met": true
+}
